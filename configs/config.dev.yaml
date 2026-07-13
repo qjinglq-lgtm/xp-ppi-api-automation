@@ -1,0 +1,36 @@
+name: dev
+base_url: "http://127.0.0.1:8080"
+timeout: 10
+verify_ssl: false
+
+auth:
+  mode: "token"
+  login_path: "/api/auth/login"
+  method: "POST"
+  content_type: "json"
+  token_field: "data.token"
+  success_code_field: "code"
+  success_code_value: 0
+  username_field: "username"
+  password_field: "password"
+
+headers:
+  Content-Type: "application/json"
+
+report:
+  title: "API Automation Report - DEV"
+
+demo:
+  profile_path: "/api/user/profile"
+
+database:
+  enabled: false
+  type: "mysql"
+  host: "${PPI_DB_HOST:}"
+  port: 3306
+  database: "${PPI_DB_NAME:}"
+  username: "${PPI_DB_USER:}"
+  password: "${PPI_DB_PASSWORD:}"
+  charset: "utf8mb4"
+  autocommit: true
+  allow_write_queries: false

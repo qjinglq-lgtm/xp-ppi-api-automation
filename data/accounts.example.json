@@ -1,0 +1,10 @@
+[
+  {
+    "role": "default",
+    "description": "default test account"
+  },
+  {
+    "role": "admin",
+    "description": "admin test account"
+  }
+]

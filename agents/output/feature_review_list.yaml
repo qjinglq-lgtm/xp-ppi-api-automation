@@ -1,0 +1,893 @@
+batch_id: "feature_review_20260703"
+stage: 1
+status: "pending_human_review"
+source_documents:
+  product_requirement: 'C:\Users\XPENG\Downloads\【A】AIC-PPI-产品货架海外车型应用产品需求文档.zip'
+  design_document: 'C:\Users\XPENG\Downloads\【A】AIC-PPI-产品货架海外车型应用产品概设文档 (1).md'
+  test_cases: 'C:\Users\XPENG\Downloads\海外货架选用全流程-20260615 (5).md'
+  test_submission: 'C:\Users\XPENG\Downloads\XPD-PPI 海外货架应用 -提测文档.md'
+  code_base: 'D:\XPeng\xp-ppi'
+  database: "xp_ppi"
+
+analysis_scope:
+  included:
+    - "产品配置管理侧海外货架选用、预览、查看、规则检查、统计"
+    - "海外国家/分组基础查询和配置表内分组变更"
+    - "配置侧国家分组/货架变更覆盖的接口级验证"
+    - "产品货架详情符合性分析的接口级验证"
+  excluded_in_stage_1:
+    - "真实审批中心完整流转"
+    - "飞书真实消息送达"
+    - "UI 展示、置灰、弹窗、浏览器前进后退缓存等纯前端行为"
+    - "大规模权限矩阵全量覆盖"
+
+database_discovery:
+  status: "connected_readonly"
+  discovery_time: "2026-07-09"
+  note: "已使用当前会话提供的测试库账号完成只读探测；未将密码写入仓库或 YAML。"
+  mysql_version: "8.0.18"
+  schema_verified:
+    - "config_content"
+    - "config_col"
+    - "product_shelf_main_info"
+    - "product_shelf_detail_info"
+    - "product_shelf_sku_config_rel_record"
+    - "config_row_sku_rel"
+    - "product_shelf_choose_temp"
+    - "config_country_info"
+    - "config_group_info"
+    - "config_country_group_change"
+    - "country_shelf_change_notification"
+  table_field_corrections:
+    - "config_group_info 实际字段为 group_type，不是提测文档中的 grop_type。"
+  data_inventory:
+    three_tab_config_groups: 509
+    published_common_shelves: 216
+    published_hardware_diff_shelves: 75
+    published_software_diff_shelves: 31
+    published_current_countries: 78
+    groups_with_published_country: 10
+    active_rel_record_count: 5439
+    active_config_row_sku_rel_count: 33725
+    active_choose_temp_count: 25
+    unhandled_config_notifications: 1068
+  reusable_candidates:
+    latest_editable_three_tab_config:
+      project_number: "P00001610"
+      project_type: 2
+      market_type: "A/A+级SUV"
+      point: "G4"
+      main_version: 6
+      sub_version: 2
+      config_ids:
+        standard: "019f462168e99f4609c18afd0f4e015c"
+        software_diff: "019f462169589f4609c18afd0f4e015e"
+        hardware_diff: "019f462169249f4609c18afd0f4e015d"
+      config_codes:
+        standard: "CON0006371"
+        software_diff: "CON0006373"
+        hardware_diff: "CON0006372"
+      config_statuses: "1:1,2:1,3:1"
+      rel_record_cnt: 0
+      row_sku_rel_cnt: 0
+      suggested_usage: "适合作为暂存/提交前预览候选，但写入前仍需人工确认不是他人正在使用的数据。"
+    existing_relation_three_tab_config:
+      project_number: "P00001594"
+      point: "预研"
+      main_version: 0
+      sub_version: 1
+      config_codes: "CON0006044,CON0006046,CON0006045"
+      rel_record_cnt: 105
+      row_sku_rel_cnt: 402
+      suggested_usage: "适合作为提交后查看、规则检查、统计类只读候选。"
+    shelf_samples:
+      common_required:
+        shelf_code: "PSMI20260304153632000004"
+        shelf_name: "JL001测试货架"
+        version: "PSVC20260709140601000003"
+        sku_cnt: 4
+      hardware_required:
+        shelf_code: "PSMI20260604145044000002"
+        shelf_name: "测试硬件差异货架"
+        version: "PSVC20260708151347000003"
+        sku_cnt: 5
+        group_sku_cnt: 5
+      software_required:
+        shelf_code: "PSMI20260708163318000003"
+        shelf_name: "0708-软件差异"
+        version: "PSVC20260708163318000005"
+        sku_cnt: 4
+        country_sku_cnt: 4
+    notification_sample:
+      id: 2115
+      notify_type: "COUNTRY_GROUP_TO_CONFIG"
+      target_biz_code: "P00001606"
+      status: "UNHANDLED"
+      suggested_usage: "仅用于 F011 预览/只读验证；覆盖执行前需人工确认目标配置表可改。"
+
+summary:
+  total_features: 14
+  priority_a_count: 4
+  priority_b_count: 8
+  deferred_count: 2
+  recommendation: "真实库已发现三页签配置表、三类已发布货架、已提交选用关系和未处理通知。建议第一批直接做 F001/F002/F009/F012 只读链路；F007 可用暂存接口低风险推进；F004/F008/F010 写入链路需先人工确认候选配置表可被自动化改动。审批、飞书、复杂权限继续降级或暂缓。"
+
+features:
+  - feature_id: "F001"
+    feature_name: "海外货架统计与悬浮球三页签剩余必选统计"
+    requirement_refs:
+      - "PRD: 货架选用/悬浮球三页签化"
+      - "概设: 6.2.5 悬浮球三页签化"
+    test_case_refs:
+      - "海外货架选用全流程: 一、货架选用悬浮球入口展示及进入规则"
+    module: "产品配置管理/货架统计"
+    automation_grade: "A"
+    priority: "P0"
+    reason: "接口已在代码中存在，核心结果可通过接口返回和已发布货架/选用关系表校验；UI 悬浮球展示本身不纳入 API 自动化。"
+    api_candidates:
+      - name: "新版聚合统计"
+        method: "POST"
+        path: "/productConfig/shelfStatistics"
+        controller: "ProductConfigController"
+        request_dto: "Map<String,String>"
+        response_vo: "ShelfStatisticsVo"
+      - name: "旧版单配置表统计"
+        method: "GET"
+        path: "/productshelf/choose/getShelfStatistics"
+        controller: "ProductShelfChooseController"
+        request_dto: "configContentId"
+        response_vo: "ProductShelfStatisticsVo"
+    db_tables:
+      - table: "config_content"
+        assertion_usage: "确认 configContentId 所属项目、版本、config_type 三页签关系"
+      - table: "product_shelf_main_info"
+        assertion_usage: "按 apply_scope 和必选标记核对统计范围"
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "核对已提交选用数量"
+    suggested_assertions:
+      simple:
+        - "接口返回成功，tabStats 包含 COMMON/HARDWARE_DIFF/SOFTWARE_DIFF 或等价维度"
+        - "totalRemainingRequired 等于各页签 remainingRequiredShelfCount 之和"
+      business:
+        - "海外配置表按三页签统计；国内配置表不产生海外差异页签误统计"
+        - "存在剩余必选时能识别第一个 remainingRequiredShelfCount > 0 的页签"
+      database:
+        - "按 apply_scope 查询必选货架总数，与接口分母口径一致"
+    data_strategy:
+      preferred: "stable_fixture"
+      can_agent_prepare:
+        - "通过 DB 只读查询发现可复用海外配置表和已发布货架"
+      need_human_prepare:
+        - "至少一个海外配置表，三页签均存在或能推导 config_content"
+        - "三类 apply_scope 货架中至少各有一个必选货架"
+    blockers:
+      - "如果测试环境没有稳定海外配置表和已发布必选货架，只能做接口冒烟，无法做统计准确性断言"
+    recommended_next_step: "generate_flow"
+
+  - feature_id: "F002"
+    feature_name: "货架列表按 apply_scope 过滤与筛选"
+    requirement_refs:
+      - "PRD: 货架选用列表过滤"
+      - "概设: 6.2.1 海外三页签结构"
+    test_case_refs:
+      - "海外货架选用全流程: 二、货架列表展示与筛选规则"
+    module: "产品配置管理/货架选用列表"
+    automation_grade: "A"
+    priority: "P0"
+    reason: "列表查询接口为只读，apply_scope 过滤可通过接口返回和 product_shelf_main_info 直接校验。"
+    api_candidates:
+      - name: "查询货架列表"
+        method: "POST"
+        path: "/productshelf/choose/getShelfList"
+        controller: "ProductShelfChooseController"
+        request_dto: "ProductShelfChooseListReq"
+        response_vo: "ProductShelfChooseListVo"
+    db_tables:
+      - table: "product_shelf_main_info"
+        assertion_usage: "校验返回货架 code 的 apply_scope 是否符合当前页签"
+      - table: "product_shelf_category"
+        assertion_usage: "辅助校验树形体验分类结构"
+    suggested_assertions:
+      simple:
+        - "STANDARD 页签只返回 COMMON 货架"
+        - "HARDWARE_DIFF 页签只返回 HARDWARE_DIFF 货架"
+        - "SOFTWARE_DIFF 页签只返回 SOFTWARE_DIFF 货架"
+      business:
+        - "必选/已选/剩余/全部筛选互不串数据"
+        - "分类或货架名称搜索仅影响当前 apply_scope"
+      database:
+        - "返回货架编码集合与 DB 中同 apply_scope 的有效货架集合有交集且无跨 scope 数据"
+    data_strategy:
+      preferred: "stable_fixture"
+      can_agent_prepare:
+        - "用 SQL 发现三类 apply_scope 的已发布货架"
+      need_human_prepare:
+        - "若测试环境缺少 HARDWARE_DIFF 或 SOFTWARE_DIFF 已发布货架，需要人工创建并发布"
+    blockers:
+      - "纯 UI 空态、面包屑和浏览器前进后退保留条件不适合 API 自动化"
+    recommended_next_step: "generate_flow"
+
+  - feature_id: "F003"
+    feature_name: "货架详情、已引用款型和 SKU 与配置列差异对比"
+    requirement_refs:
+      - "PRD: 货架详情区域"
+      - "概设: 6.2 货架选用、5.2 SKU 与配置列绑定"
+    test_case_refs:
+      - "海外货架选用全流程: 三、货架详情区域"
+    module: "产品配置管理/货架详情"
+    automation_grade: "B"
+    priority: "P1"
+    reason: "接口可测，但需要已选用关系、不同 SKU 绑定分组/国家、配置项差异数据作为基线。"
+    api_candidates:
+      - name: "含配置表关联的货架详情"
+        method: "POST"
+        path: "/productshelf/choose/productShelfDetailQueryWithConfig"
+        controller: "ProductShelfChooseController"
+        request_dto: "ProductShelfSkuReq"
+        response_vo: "ProductShelfInfoVo"
+      - name: "SKU 与配置列对比"
+        method: "POST"
+        path: "/productshelf/choose/compareSkuWithConfigCol"
+        controller: "ProductShelfChooseController"
+        request_dto: "SkuConfigColCompareReq"
+        response_vo: "SkuConfigColCompareVo"
+    db_tables:
+      - table: "product_shelf_detail_info"
+        assertion_usage: "校验 SKU 的 group_code/country_code/group_country_codes/biz_code"
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "校验已引用款型来源"
+      - table: "config_row_sku_rel"
+        assertion_usage: "校验 SKU 与配置项关系快照"
+    suggested_assertions:
+      simple:
+        - "详情接口返回货架基础信息、SKU 列表和已引用区域"
+        - "对比接口返回 UPDATE/NEW/IGNORE 等状态"
+      business:
+        - "硬件/软件差异详情已引用区域显示款型维度，分组/国家作为隐含唯一键"
+        - "仅展示 SKU 中存在的配置项，排序与 SKU row_list 一致"
+      database:
+        - "接口返回的 SKU 绑定维度与 product_shelf_detail_info 字段一致"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "通过接口读取详情和 DB 校验"
+      need_human_prepare:
+        - "已发布硬件差异货架，SKU 绑定至少一个分组"
+        - "已发布软件差异货架，SKU 绑定至少一个国家"
+        - "配置表已有已提交选用关系，用于验证已引用区域"
+    blockers:
+      - "只读按钮、视觉置灰、只看差异项的 UI 交互不纳入 API 自动化"
+    recommended_next_step: "review"
+
+  - feature_id: "F004"
+    feature_name: "标准/硬件/软件三维度选用唯一键与暂存保存"
+    requirement_refs:
+      - "PRD: 货架选用到款型区域"
+      - "概设: 6.2.1 海外三页签结构、6.2.3 双载体模型"
+    test_case_refs:
+      - "海外货架选用全流程: 四、货架选用到款型的区域"
+    module: "产品配置管理/货架选用暂存"
+    automation_grade: "B"
+    priority: "P0"
+    reason: "接口能覆盖核心业务规则，但入参需要真实 configContentId、colId、SKU、分组/国家列，数据准备成本中等。"
+    api_candidates:
+      - name: "暂存货架选用"
+        method: "POST"
+        path: "/configContent/shelfChoose/save"
+        controller: "ShelfChooseController"
+        request_dto: "ProductShelfChooseTempSaveReq"
+        response_vo: "ProductShelfChooseTempVo"
+      - name: "读取已选货架"
+        method: "GET"
+        path: "/productshelf/choose/getChosenShelf/{configContentId}"
+        controller: "ProductShelfChooseController"
+        request_dto: "configContentId"
+        response_vo: "ProductShelfChooseTempVo"
+    db_tables:
+      - table: "product_shelf_choose_temp"
+        assertion_usage: "校验暂存 chooseData、solveSkuColRelMap、乐观锁"
+      - table: "config_col"
+        assertion_usage: "校验配置列国家/分组维度"
+      - table: "product_shelf_detail_info"
+        assertion_usage: "校验 SKU 可选用范围"
+    suggested_assertions:
+      simple:
+        - "暂存成功返回 id 和 optimisticLock"
+        - "再次读取能回显本次暂存数据"
+      business:
+        - "标准配置唯一键为款型"
+        - "硬件差异唯一键为款型+分组，同款型跨分组可并存"
+        - "软件差异唯一键为款型+国家，同款型跨国家可并存"
+      database:
+        - "product_shelf_choose_temp 中暂存数据按 apply_scope 保存，未误写提交关系表"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "自动登录并调用暂存/读取接口"
+        - "DB 清理本测试产生的 product_shelf_choose_temp 记录"
+      need_human_prepare:
+        - "一个编辑态海外配置表，列中包含同款型多国家、多分组"
+        - "三类已发布货架和可用 SKU"
+    blockers:
+      - "如果没有稳定 config_col/skuCode/分组国家组合，AI 无法可靠构造 chooseData"
+    recommended_next_step: "review"
+
+  - feature_id: "F005"
+    feature_name: "硬件按分组、软件按国家一键匹配 SKU"
+    requirement_refs:
+      - "PRD: 一键匹配 SKU"
+      - "概设: 6.2.4 一键匹配 SKU"
+    test_case_refs:
+      - "海外货架选用全流程: 四、货架选用区域的一键匹配/交集/跳过场景"
+    module: "产品配置管理/一键匹配"
+    automation_grade: "B"
+    priority: "P1"
+    reason: "业务规则适合 API 自动化，但需要构造分组/国家有交集、无交集、部分交集三类数据。"
+    api_candidates:
+      - name: "一键匹配"
+        method: "POST"
+        path: "/configContent/shelfChoose/autoMatch"
+        controller: "ShelfChooseController"
+        request_dto: "AutoMatchReq"
+        response_vo: "AutoMatchResultVo"
+    db_tables:
+      - table: "config_col"
+        assertion_usage: "确认配置列国家、分组、款型"
+      - table: "product_shelf_detail_info"
+        assertion_usage: "确认 SKU group_country_codes/country_code"
+      - table: "product_shelf_choose_temp"
+        assertion_usage: "如一键匹配产生暂存，校验展开结果"
+    suggested_assertions:
+      simple:
+        - "有交集时返回匹配结果"
+        - "无交集时不报错且跳过"
+      business:
+        - "硬件差异只匹配 SKU 分组国家与配置列国家的交集"
+        - "软件差异按国家精确匹配，不受分组影响"
+      database:
+        - "匹配结果中的 colId 均属于请求 configContentId 的配置列范围"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "读取分组/国家/配置列数据并自动筛选可用组合"
+      need_human_prepare:
+        - "至少两组国家数据：有交集分组、无交集分组"
+        - "至少两个软件国家 SKU：一个在配置表内、一个不在配置表内"
+    blockers:
+      - "缺少可控分组国家基础数据时，只能覆盖成功路径，无法覆盖边界"
+    recommended_next_step: "review"
+
+  - feature_id: "F006"
+    feature_name: "冲突检测、跨页签移动检测与冲突解决映射"
+    requirement_refs:
+      - "PRD: 跨页签冲突检测"
+      - "概设: 6.2.2 跨页签冲突检测"
+    test_case_refs:
+      - "海外货架选用全流程: 五、冲突检测规则"
+    module: "产品配置管理/冲突检测"
+    automation_grade: "B"
+    priority: "P1"
+    reason: "接口和执行类已具备，适合验证复杂业务规则；但冲突数据必须专门构造，否则用例不稳定。"
+    api_candidates:
+      - name: "跨页签冲突检测"
+        method: "POST"
+        path: "/configContent/shelfChoose/conflictCheck"
+        controller: "ShelfChooseController"
+        request_dto: "ConflictCheckReq"
+        response_vo: "List<ConflictItemVo>"
+      - name: "批量 SKU 配置冲突检测"
+        method: "POST"
+        path: "/productshelf/choose/batchCheckSkuConfigConflict"
+        controller: "ProductShelfChooseController"
+        request_dto: "BatchSkuConfigConflictReq"
+        response_vo: "Map<String,SkuConfigConflictVo>"
+      - name: "跨页签移动检测"
+        method: "POST"
+        path: "/productshelf/choose/detectCrossTabMove"
+        controller: "ProductShelfChooseController"
+        request_dto: "CrossTabMoveDetectReq"
+        response_vo: "CrossTabMoveDetectVo"
+      - name: "存在冲突货架检测"
+        method: "POST"
+        path: "/productshelf/choose/detectConflict"
+        controller: "ProductShelfChooseController"
+        request_dto: "DetectConflictReq"
+        response_vo: "List<ConflictTab>"
+    db_tables:
+      - table: "config_content"
+        assertion_usage: "校验三页签 row_list/data_by_row 的归属"
+      - table: "product_shelf_choose_temp"
+        assertion_usage: "校验未提交选用参与冲突检测"
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "校验已提交选用参与冲突检测"
+      - table: "config_row_sku_rel"
+        assertion_usage: "校验跨页签移动后源页签关系删除或排除"
+    suggested_assertions:
+      simple:
+        - "无冲突返回空列表或 hasConflict=false"
+        - "有冲突返回冲突页签、货架编码、配置项"
+      business:
+        - "冲突维度分别按款型、款型+分组、款型+国家判断"
+        - "跨页签移动只在海外三页签产生，国内单表返回无冲突"
+      database:
+        - "冲突解决后 excluded_features 或 solveSkuColRelMap 口径与提交结果一致"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "在已存在基线数据上通过暂存接口制造部分冲突"
+      need_human_prepare:
+        - "两个或以上 SKU 对同一配置项给出不同值"
+        - "同一配置项分别存在于标准/硬件/软件页签，用于跨页签移动"
+    blockers:
+      - "冲突 fixture 对数据形态要求高，建议在用户确认功能清单后单独沉淀一套基线"
+    recommended_next_step: "review"
+
+  - feature_id: "F007"
+    feature_name: "提交前预览配置：已提交 + 暂存数据合并视图"
+    requirement_refs:
+      - "PRD: 预览配置"
+      - "概设: 6.3 预览配置"
+    test_case_refs:
+      - "海外货架选用全流程: 六、提交前预览配置/规则检查"
+    module: "产品配置管理/提交前预览"
+    automation_grade: "A"
+    priority: "P0"
+    reason: "预览接口只读，可基于暂存记录验证提交前数据源口径；适合作为第一批链路。"
+    api_candidates:
+      - name: "配置预览"
+        method: "POST"
+        path: "/configContent/release/preview"
+        controller: "ConfigContentReleaseController"
+        request_dto: "PreviewQuery"
+        response_vo: "PreviewVo"
+      - name: "货架预览"
+        method: "POST"
+        path: "/productshelf/choose/getShelfPreview"
+        controller: "ProductShelfChooseController"
+        request_dto: "ShelfPreviewReq"
+        response_vo: "ShelfPreviewVo"
+      - name: "配置预览"
+        method: "POST"
+        path: "/productshelf/choose/getConfigPreview"
+        controller: "ProductShelfChooseController"
+        request_dto: "ShelfPreviewReq"
+        response_vo: "ShelfPreviewVo"
+      - name: "预览规则检查"
+        method: "POST"
+        path: "/productshelf/choose/checkRulePreview"
+        controller: "ProductShelfChooseController"
+        request_dto: "RuleCheckReq"
+        response_vo: "RuleCheckVo"
+    db_tables:
+      - table: "product_shelf_choose_temp"
+        assertion_usage: "确认暂存数据参与提交前预览"
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "确认已提交数据也参与合并视图"
+      - table: "config_content"
+        assertion_usage: "确认配置表 row_list/data_by_row 作为预览基准"
+    suggested_assertions:
+      simple:
+        - "预览接口返回货架总览/配置总览数据"
+        - "filterValue 能筛选 compareStatus 或配置项名称"
+      business:
+        - "提交前预览数据源包含已提交关系和待提交暂存"
+        - "提交前规则检查重点验证搭载建议不符、必选未选；配置被修改按产品口径需二次确认是否展示"
+      database:
+        - "接口返回的暂存 SKU 可在 product_shelf_choose_temp 中追溯"
+    data_strategy:
+      preferred: "api_create"
+      can_agent_prepare:
+        - "通过 /configContent/shelfChoose/save 创建暂存数据"
+        - "调用预览接口并清理暂存"
+      need_human_prepare:
+        - "提供或确认一个可编辑海外配置表和可选 SKU"
+    blockers:
+      - "若暂存接口入参字段未沉淀，需要先由录制/网络请求/YApi 补齐 chooseData 样例"
+    recommended_next_step: "generate_flow"
+
+  - feature_id: "F008"
+    feature_name: "货架选用提交与数据库持久化一致性"
+    requirement_refs:
+      - "PRD: 提交与落库"
+      - "概设: 6.2.6 取消选用、6.7 引用货架关系"
+    test_case_refs:
+      - "海外货架选用全流程: 七、提交与数据库持久化"
+    module: "产品配置管理/提交落库"
+    automation_grade: "B"
+    priority: "P0"
+    reason: "是核心闭环，适合自动化；但会写业务表，必须使用专用测试配置表和可清理数据。"
+    api_candidates:
+      - name: "海外三页签统一提交"
+        method: "POST"
+        path: "/productshelf/choose/submitChooseV2"
+        controller: "ProductShelfChooseController"
+        request_dto: "ProductShelfChooseSubmitV2Req"
+        response_vo: "ProductShelfChooseSubmitV2Vo"
+      - name: "单页签提交"
+        method: "POST"
+        path: "/configContent/shelfChoose/submit"
+        controller: "ShelfChooseController"
+        request_dto: "ProductShelfChooseSubmitReq"
+        response_vo: "Boolean"
+      - name: "取消选用"
+        method: "POST"
+        path: "/configContent/shelfChoose/cancel"
+        controller: "ShelfChooseController"
+        request_dto: "CancelChooseReq"
+        response_vo: "Boolean"
+    db_tables:
+      - table: "config_content"
+        assertion_usage: "校验 data_by_row/row_list 被写入或跨页签移动后被删除"
+      - table: "config_row_sku_rel"
+        assertion_usage: "校验配置项与 SKU 主映射"
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "校验提交关系记录和 product_shelf_version"
+      - table: "product_shelf_choose_temp"
+        assertion_usage: "提交成功后暂存被清理"
+    suggested_assertions:
+      simple:
+        - "无冲突提交返回 success"
+        - "提交后 getChosenShelf 或 chooseRecord 能查到选用结果"
+      business:
+        - "三页签任一有冲突则整体阻断"
+        - "无冲突时三页签原子写库，提交后暂存删除"
+        - "取消选用同步清理 rel_record 和 config_row_sku_rel"
+      database:
+        - "config_row_sku_rel、product_shelf_sku_config_rel_record、config_content 三处数据一致"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "通过接口创建暂存并提交"
+        - "用 DB 断言和清理本轮测试产生的关系记录"
+      need_human_prepare:
+        - "独立测试海外配置表，允许自动化反复暂存/提交/取消"
+        - "确认该配置表不是他人正在使用的共享数据"
+    blockers:
+      - "写库风险较高，必须在 feature review 后再进入业务链路阶段"
+    recommended_next_step: "review"
+
+  - feature_id: "F009"
+    feature_name: "提交后查看选用信息与三类规则检查"
+    requirement_refs:
+      - "PRD: 查看选用信息"
+      - "概设: 6.4 查看选用信息、6.3.2 规则检查"
+    test_case_refs:
+      - "海外货架选用全流程: 八、提交后查看选用信息/规则检查"
+    module: "产品配置管理/提交后查看"
+    automation_grade: "A"
+    priority: "P0"
+    reason: "提交后查看是只读接口，可用稳定已提交关系作为基线；规则检查可通过接口返回和关系表校验。"
+    api_candidates:
+      - name: "查看选用信息"
+        method: "GET"
+        path: "/configContent/release/chooseRecord"
+        controller: "ConfigContentReleaseController"
+        request_dto: "configContentId,applyScope"
+        response_vo: "PreviewVo"
+      - name: "提交后规则检查"
+        method: "POST"
+        path: "/configContent/release/ruleCheck"
+        controller: "ConfigContentReleaseController"
+        request_dto: "RuleCheckReq"
+        response_vo: "RuleCheckVo"
+      - name: "配置预览记录源"
+        method: "POST"
+        path: "/productshelf/choose/getConfigPreviewFromRecord"
+        controller: "ProductShelfChooseController"
+        request_dto: "ConfigRecordPreviewReq"
+        response_vo: "ShelfPreviewVo"
+      - name: "货架预览记录源"
+        method: "POST"
+        path: "/productshelf/choose/getShelfPreviewFromRecord"
+        controller: "ProductShelfChooseController"
+        request_dto: "ShelfRecordPreviewReq"
+        response_vo: "ShelfPreviewVo"
+    db_tables:
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "提交后查看选用信息的数据源"
+      - table: "config_row_sku_rel"
+        assertion_usage: "配置总览记录源"
+      - table: "config_content"
+        assertion_usage: "配置被修改规则与当前值对比"
+    suggested_assertions:
+      simple:
+        - "chooseRecord 不读取未提交暂存"
+        - "规则检查返回三类统计"
+      business:
+        - "提交后查看只以已提交关系记录为数据源"
+        - "配置被修改、搭载建议不符、必选未选三类规则口径正确"
+      database:
+        - "返回 SKU 与 product_shelf_sku_config_rel_record 中有效记录一致"
+    data_strategy:
+      preferred: "stable_fixture"
+      can_agent_prepare:
+        - "读取并校验已有已提交关系"
+      need_human_prepare:
+        - "至少一组已提交的海外货架选用关系"
+    blockers:
+      - "若无已提交关系，需要先执行 F008 或人工准备"
+    recommended_next_step: "generate_flow"
+
+  - feature_id: "F010"
+    feature_name: "配置货架应用率、破坏率与单元格覆盖率统计"
+    requirement_refs:
+      - "PRD: 阀点审批应用率/破坏率"
+      - "概设: 6.5 阀点审批、7 数据分析"
+    test_case_refs:
+      - "海外货架选用全流程: 九、配置表侧应用率/破坏率统计"
+    module: "产品配置管理/统计"
+    automation_grade: "B"
+    priority: "P1"
+    reason: "计算规则适合 DB 断言，但要准备已选用关系、当前配置值与 SKU 快照值一致/不一致的组合。"
+    api_candidates:
+      - name: "应用率/破坏率"
+        method: "POST"
+        path: "/configContent/release/statistics"
+        controller: "ConfigContentReleaseController"
+        request_dto: "StatisticsQuery"
+        response_vo: "StatisticsVo"
+      - name: "货架单元格覆盖率"
+        method: "GET"
+        path: "/configContent/release/shelfCellCoverage"
+        controller: "ConfigContentReleaseController"
+        request_dto: "configContentId"
+        response_vo: "ShelfCellCoverageVo"
+      - name: "货架符合性概览"
+        method: "GET"
+        path: "/productShelf/analysis/overview"
+        controller: "ProductShelfAnalysisController"
+        request_dto: "shelfCode"
+        response_vo: "AnalysisOverviewVo"
+    db_tables:
+      - table: "config_content"
+        assertion_usage: "统计总单元格和当前配置值"
+      - table: "config_row_sku_rel"
+        assertion_usage: "统计货架定义单元格和 sku_data 快照"
+      - table: "product_shelf_sku_config_rel_record"
+        assertion_usage: "限定有效选用关系"
+    suggested_assertions:
+      simple:
+        - "接口返回应用率、破坏率、分子分母"
+        - "0%/100% 边界能正确展示"
+      business:
+        - "应用率 = 货架定义单元格数 / 配置表总单元格数"
+        - "破坏率 = 定义后被改值单元格数 / 货架定义单元格数，且 ○ 改任意值不算修改"
+        - "海外三页签整表汇总口径与单页签维度口径不混淆"
+      database:
+        - "用 SQL 重新计算分子分母，与接口返回一致"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "对专用测试配置表通过接口提交选用，再用 API 或低风险 DB 准备一两个修改值"
+      need_human_prepare:
+        - "允许自动化修改专用测试配置表中的少量配置值"
+        - "确认破坏率 ○ 豁免的产品口径"
+    blockers:
+      - "若不能改动配置表当前值，破坏率只能验证 0 或既有状态，难以覆盖修改场景"
+    recommended_next_step: "review"
+
+  - feature_id: "F011"
+    feature_name: "配置侧国家分组变更/货架变更通知覆盖"
+    requirement_refs:
+      - "PRD: 通知模块和覆盖操作"
+      - "概设: 8 消息通知、8.4 覆盖操作"
+    test_case_refs:
+      - "海外货架选用全流程: 通知覆盖、发布拦截、覆盖后统计更新"
+    module: "产品配置管理/通知覆盖"
+    automation_grade: "B"
+    priority: "P2"
+    reason: "覆盖接口存在，可做内部数据状态验证；飞书送达和真实通知产生链路暂不纳入。"
+    api_candidates:
+      - name: "货架变更对比预览"
+        method: "POST"
+        path: "/productConfig/shelfDiffPreview"
+        controller: "ProductConfigNotificationController"
+        request_dto: "Map<String,Object>"
+        response_vo: "CountryGroupChangePreviewVo"
+      - name: "配置表国家分组刷新"
+        method: "POST"
+        path: "/productConfig/coverGroup"
+        controller: "ProductConfigNotificationController"
+        request_dto: "CoverGroupReq"
+        response_vo: "Void"
+      - name: "货架变更覆盖"
+        method: "POST"
+        path: "/productConfig/coverShelfChange"
+        controller: "ProductConfigNotificationController"
+        request_dto: "CoverShelfChangeReq"
+        response_vo: "Void"
+    db_tables:
+      - table: "country_shelf_change_notification"
+        assertion_usage: "校验通知处理状态 UNHANDLED/IGNORED/COVERED"
+      - table: "config_col"
+        assertion_usage: "场景 B 覆盖国家分组字段"
+      - table: "config_content"
+        assertion_usage: "场景 C 覆盖配置表单元格值"
+      - table: "config_row_sku_rel"
+        assertion_usage: "校验货架版本和 sku_data 更新"
+    suggested_assertions:
+      simple:
+        - "对比预览返回变更项"
+        - "覆盖成功后通知状态变更为 COVERED"
+      business:
+        - "覆盖仅允许编辑态配置表"
+        - "场景 B 只更新国家分组字段，不重建选用层"
+        - "场景 C 按最新货架版本覆盖已选用 SKU 配置值"
+      database:
+        - "覆盖前后相关表状态一致，无半完成脏数据"
+    data_strategy:
+      preferred: "manual_prepare"
+      can_agent_prepare:
+        - "若已有未处理通知，可直接调用预览和覆盖接口"
+      need_human_prepare:
+        - "至少一条未处理配置表通知"
+        - "一个允许覆盖操作的编辑态测试配置表"
+    blockers:
+      - "通知生成依赖国家审批或货架发布，通过真实外部链路制造成本高；建议先复用已有通知或人工准备"
+    recommended_next_step: "review"
+
+  - feature_id: "F012"
+    feature_name: "国家/分组查询、国家范围按分组选择与配置表分组变更"
+    requirement_refs:
+      - "PRD: 国家范围设置、配置表国家分组信息变更审批"
+      - "概设: 6.6 国家范围设置、模块一国家地区代码管理"
+    test_case_refs:
+      - "海外货架选用全流程: 十三、国家范围按分组；十八、海外配置表国家分组信息变更审批"
+    module: "海外国家分组"
+    automation_grade: "B"
+    priority: "P1"
+    reason: "查询和预览可自动化；真实审批通过/打回暂缓，只验证本系统落库记录和审批前预览。"
+    api_candidates:
+      - name: "国家地区查询"
+        method: "POST"
+        path: "/countryInfo/query"
+        controller: "CountryInfoController"
+        request_dto: "PageQuery<CountryInfoReq>"
+        response_vo: "Page<CountryInfoVo>"
+      - name: "按分组或区域获取国家"
+        method: "POST"
+        path: "/countryInfo/getCountryGroup"
+        controller: "CountryInfoController"
+        request_dto: "CountryInfoReq"
+        response_vo: "List<CountryInfoVo>"
+      - name: "分组查询"
+        method: "POST"
+        path: "/config/group/query"
+        controller: "ConfigGroupController"
+        request_dto: "ConfigGroupInfoReq"
+        response_vo: "List<ConfigGroupInfoVo>"
+      - name: "配置表分组变更预览"
+        method: "POST"
+        path: "/configCol/groupChange/preview"
+        controller: "ConfigCountryGroupChangeController"
+        request_dto: "CountryGroupChangeReq"
+        response_vo: "CountryGroupChangePreviewVo"
+      - name: "查询审批中变更"
+        method: "POST"
+        path: "/configCol/groupChange/query"
+        controller: "ConfigCountryGroupChangeController"
+        request_dto: "CountryGroupChangeReq"
+        response_vo: "List<ConfigCountryGroupChangeEntity>"
+    db_tables:
+      - table: "config_country_info"
+        assertion_usage: "校验国家状态、版本、group_code"
+      - table: "config_group_info"
+        assertion_usage: "校验分组和 group_type"
+      - table: "config_country_group_change"
+        assertion_usage: "校验配置表级国家分组变更明细"
+      - table: "config_col"
+        assertion_usage: "校验配置表列上的国家/分组字段"
+    suggested_assertions:
+      simple:
+        - "getCountryGroup 返回已发布且未删除国家"
+        - "分组变更预览展示变更前后分组"
+      business:
+        - "按分组选择国家时最终保存仍以国家列表为准"
+        - "配置表分组变更审批中时可查询到变更明细"
+      database:
+        - "config_country_group_change 中 batch/config/country/from/to 字段与预览一致"
+    data_strategy:
+      preferred: "stable_fixture"
+      can_agent_prepare:
+        - "通过查询接口发现已发布国家和分组"
+        - "在专用配置表上提交前预览分组变更"
+      need_human_prepare:
+        - "如果要覆盖 submit，需要测试账号具备 COUNTRY_GROUP_EDIT 权限"
+        - "若没有可移动国家，需要人工准备至少两个分组和一个配置表已选国家"
+    blockers:
+      - "审批通过/打回依赖审批中心回调，阶段 1 暂缓"
+    recommended_next_step: "review"
+
+  - feature_id: "F013"
+    feature_name: "阀点审批加签和发布前二次确认"
+    requirement_refs:
+      - "PRD: 阀点交付物审批加签、发布前二次确认"
+      - "概设: 6.5 阀点审批、6.9 发布前二次确认"
+    test_case_refs:
+      - "海外货架选用全流程: 十、阀点交付物审批加签；十一、发布前二次确认"
+    module: "发布/审批"
+    automation_grade: "C"
+    priority: "P2"
+    reason: "真实审批流、加签节点、联签拒绝依赖外部审批中心；阶段 1 只建议验证本系统预检查接口和统计参数。"
+    api_candidates:
+      - name: "发布前二次确认"
+        method: "POST"
+        path: "/configContent/release/preReleaseCheck"
+        controller: "ConfigContentReleaseController"
+        request_dto: "PreReleaseCheckQuery"
+        response_vo: "PreReleaseCheckVo"
+    db_tables:
+      - table: "config_content"
+        assertion_usage: "校验配置表状态和待发布版本"
+      - table: "work_flow_record"
+        assertion_usage: "如可访问，仅校验本系统审批记录，不校验审批中心真实流转"
+      - table: "country_shelf_change_notification"
+        assertion_usage: "校验未处理通知是否触发发布前提醒"
+    suggested_assertions:
+      simple:
+        - "preReleaseCheck 返回必选未满、配置被修改、搭载建议不符等提示"
+      business:
+        - "统计应用率/破坏率可作为审批表单字段输入"
+        - "存在未处理通知时发布前检查能识别风险"
+      database:
+        - "审批记录或发布前状态不直接伪造为通过"
+    data_strategy:
+      preferred: "defer"
+      can_agent_prepare:
+        - "调用 preReleaseCheck 做接口级预检查"
+      need_human_prepare:
+        - "若要验证真实加签，需要审批模板、审批人、审批中心回调环境可控"
+    blockers:
+      - "外部审批中心真实流转不可控"
+      - "人工维护审批节点成本高，自动化收益低"
+    recommended_next_step: "defer"
+
+  - feature_id: "F014"
+    feature_name: "权限校验与角色按钮显隐"
+    requirement_refs:
+      - "PRD: 权限管理"
+      - "概设: 9 权限管理"
+    test_case_refs:
+      - "海外货架选用全流程: 边界与权限"
+    module: "权限"
+    automation_grade: "C"
+    priority: "P2"
+    reason: "少量接口权限可以自动化，但完整角色矩阵依赖职岗和角色配置；阶段 1 不建议展开全量权限自动化。"
+    api_candidates:
+      - name: "货架选用角色检查"
+        method: "GET"
+        path: "/productshelf/choose/checkRole/{projectNumber}"
+        controller: "ProductShelfChooseController"
+        request_dto: "projectNumber"
+        response_vo: "ProductShelfRoleVo"
+      - name: "国家按钮显隐"
+        method: "GET"
+        path: "/countryInfo/buttons"
+        controller: "CountryInfoController"
+        request_dto: "status"
+        response_vo: "CountryInfoButtonVO"
+    db_tables:
+      - table: "evi_org_or_position_tables"
+        assertion_usage: "待确认：测试账号组织架构和职岗来源"
+      - table: "system_role_permission_tables"
+        assertion_usage: "待确认：角色和按钮权限来源"
+    suggested_assertions:
+      simple:
+        - "有权限账号访问关键接口成功"
+        - "无权限账号访问受限接口返回 403"
+      business:
+        - "国家按钮显隐按状态计算"
+        - "车型项目产品经理或海外配置管理员具备海外货架选用权限"
+      database:
+        - "仅在确认表结构后校验测试账号角色归属"
+    data_strategy:
+      preferred: "defer"
+      can_agent_prepare:
+        - "如果表结构确认，agent 可通过 DB 调整 TEST 账号部门/组织架构"
+      need_human_prepare:
+        - "提供系统管理员、海外配置管理员、普通用户至少三个稳定账号或角色切换方案"
+        - "提供页面和按钮权限配置清单"
+    blockers:
+      - "职岗/权限系统外部依赖和维护成本较高"
+      - "单账号 TEST 无法覆盖无权限/多角色矩阵"
+    recommended_next_step: "defer"

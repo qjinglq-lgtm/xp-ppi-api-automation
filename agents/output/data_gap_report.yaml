@@ -1,0 +1,223 @@
+batch_id: "data_gap_20260703"
+stage: 1
+status: "pending_human_review"
+scope_note: "本报告只列阶段 1 识别的数据缺口和准备策略，不生成测试代码。优先 API 创建，其次稳定基线，其次 DB 准备，最后人工准备；外部依赖过重的模块建议暂缓。"
+
+database_discovery:
+  status: "connected_readonly"
+  discovery_time: "2026-07-09"
+  credential_handling: "数据库密码只在当前命令进程中作为环境变量使用，未写入仓库配置和报告文件。"
+  findings:
+    - "存在 509 组三页签 config_content，可支撑海外配置表只读 fixture 自动发现。"
+    - "存在已发布 COMMON/HARDWARE_DIFF/SOFTWARE_DIFF 货架，数量分别为 216/75/31。"
+    - "存在 78 个当前已发布国家、10 个含已发布国家的分组。"
+    - "存在 5439 条有效 product_shelf_sku_config_rel_record 和 33725 条有效 config_row_sku_rel，可支撑提交后查看/规则检查/统计类只读验证。"
+    - "存在 1068 条 CONFIG 目标的 UNHANDLED 通知，可支撑 F011 预览类验证。"
+    - "真实库字段为 config_group_info.group_type；提测文档中的 grop_type 与库不一致。"
+  recommended_reusable_fixtures:
+    readonly_submitted_config:
+      project_number: "P00001594"
+      point: "预研"
+      main_version: 0
+      sub_version: 1
+      config_codes: ["CON0006044", "CON0006046", "CON0006045"]
+      rel_record_cnt: 105
+      row_sku_rel_cnt: 402
+      use_for: ["F001", "F002", "F009", "F010"]
+      caveat: "只读验证优先；不要直接作为写入/清理对象。"
+    latest_editable_candidate:
+      project_number: "P00001610"
+      point: "G4"
+      main_version: 6
+      sub_version: 2
+      config_codes: ["CON0006371", "CON0006373", "CON0006372"]
+      rel_record_cnt: 0
+      row_sku_rel_cnt: 0
+      use_for: ["F004", "F007", "F008"]
+      caveat: "看起来适合低风险写入前置，但必须人工确认该项目不是共享联调数据。"
+    shelf_candidates:
+      common: "PSMI20260304153632000004 / JL001测试货架 / PSVC20260709140601000003"
+      hardware_diff: "PSMI20260604145044000002 / 测试硬件差异货架 / PSVC20260708151347000003"
+      software_diff: "PSMI20260708163318000003 / 0708-软件差异 / PSVC20260708163318000005"
+
+manual_preparation_required:
+  - item_id: "D001"
+    feature_ids: ["F001", "F002", "F004", "F005", "F007", "F008", "F009", "F010", "F012"]
+    data_name: "专用海外车型项目和海外配置表"
+    reason: "真实库已存在可复用海外三页签配置表；但写入类用例仍需要确认候选配置表是否允许自动化反复暂存/提交/取消。"
+    suggested_owner: "tester"
+    exact_steps:
+      - "优先 review DB 自动发现候选：P00001610 / G4 / V6.2，config_codes=CON0006371,CON0006373,CON0006372。"
+      - "确认该候选是否可被自动化用于暂存、提交和取消；如果不可用，请指定另一个 API_AUTO/TEST 专用海外配置表。"
+      - "如果要覆盖统计破坏率，需要确认允许自动化修改该配置表中的少量配置值。"
+      - "如果候选配置表列不满足国家/分组组合，再人工补充 A款-德国、A款-法国、A款-沙特、B款-德国等列。"
+    fallback_plan: "第一批先使用 P00001594 / 预研 / V0.1 的已有提交关系做 F001/F002/F009/F010 只读链路；写入类 F004/F008 等确认专用表后再做。"
+    abandon_if_not_ready: false
+
+  - item_id: "D002"
+    feature_ids: ["F001", "F002", "F003", "F004", "F005", "F006", "F008", "F009", "F010"]
+    data_name: "三类已发布产品货架和 SKU 基线"
+    reason: "真实库已存在三类已发布货架，可先复用；人工主要确认哪些货架适合作为稳定 fixture，避免使用他人正在修改的数据。"
+    suggested_owner: "tester"
+    exact_steps:
+      - "优先 review DB 自动发现货架：COMMON=JL001测试货架，HARDWARE_DIFF=测试硬件差异货架，SOFTWARE_DIFF=0708-软件差异。"
+      - "确认这些货架是否可以作为长期稳定 fixture，或指定更合适的 API_AUTO/TEST 货架。"
+      - "为 F006 冲突检测额外准备两个 SKU，它们对同一配置项给出不同值。"
+      - "为 F010 统计额外准备至少一个 SKU 定义值和配置表当前值不一致的单元格。"
+    fallback_plan: "F001/F002/F009 可直接复用已有发布货架做只读校验；缺少冲突 fixture 时跳过 F006 复杂场景。"
+    abandon_if_not_ready: false
+
+  - item_id: "D003"
+    feature_ids: ["F004", "F005", "F006", "F007", "F008"]
+    data_name: "真实暂存请求样例 chooseData"
+    reason: "暂存/提交接口入参结构复杂，AI 可以从代码推断字段，但最稳妥的是从前端网络请求或 YApi 获得一份真实 payload，避免构造错误。"
+    suggested_owner: "developer"
+    exact_steps:
+      - "开发在 YApi 上传 /configContent/shelfChoose/save、/productshelf/choose/submitChooseV2 的完整 request/response 示例。"
+      - "示例至少覆盖标准、硬件、软件三页签各一条选用关系。"
+      - "示例中保留字段名和枚举值，但敏感业务编号可替换为测试环境编号。"
+      - "如果 YApi 暂无，测试可通过浏览器 DevTools 或 Playwright trace 抓一次真实暂存请求。"
+    fallback_plan: "先只生成只读链路；暂存/提交链路等拿到真实 payload 后再生成。"
+    abandon_if_not_ready: false
+
+  - item_id: "D004"
+    feature_ids: ["F006"]
+    data_name: "冲突检测专用数据"
+    reason: "冲突检测不是有数据就能测，需要同一维度下多个 SKU 对同一配置项产生不同值，且还要覆盖已提交、未提交、跨页签移动。"
+    suggested_owner: "tester"
+    exact_steps:
+      - "在专用海外配置表中准备至少一个配置项同时存在于两个 SKU 的 row_list。"
+      - "两个 SKU 对该配置项设置不同值，例如 SKU-A=●、SKU-B=○。"
+      - "准备一组跨页签场景：同一配置项先由标准页签或硬件页签持有，再在另一页签选择触发移动检测。"
+      - "标注预期冲突的 configRowCode、skuCode、colId、applyScope。"
+    fallback_plan: "第一轮只验证无冲突路径和接口返回结构；冲突路径等 fixture 稳定后补充。"
+    abandon_if_not_ready: false
+
+  - item_id: "D005"
+    feature_ids: ["F011"]
+    data_name: "未处理通知数据"
+    reason: "真实库已有大量 UNHANDLED CONFIG 通知，可支持预览/查询类验证；覆盖执行仍需要确认目标配置表可改。"
+    suggested_owner: "tester"
+    exact_steps:
+      - "优先 review DB 自动发现通知样例，例如 id=2115，notify_type=COUNTRY_GROUP_TO_CONFIG，target_biz_code=P00001606。"
+      - "确认通知目标配置表处于编辑态，允许覆盖。"
+      - "如要执行覆盖，请确认该通知不是他人联调依赖的数据。"
+    fallback_plan: "F011 第一批只做对比预览和通知记录只读校验，覆盖执行暂缓。"
+    abandon_if_not_ready: true
+
+  - item_id: "D006"
+    feature_ids: ["F012"]
+    data_name: "国家/分组基础数据和可移动国家"
+    reason: "真实库已存在国家/分组基础数据；配置表内分组变更 submit 仍需确认可移动国家和权限。"
+    suggested_owner: "tester"
+    exact_steps:
+      - "优先复用已发现分组，例如 MZ-分组1、MZ-分组2、MZ-分组3、JL东南亚-左。"
+      - "确认当前候选配置表里哪些国家可移动，避免影响他人数据。"
+      - "配置表国家范围中至少选择德国和法国。"
+      - "准备一个可移动国家，例如德国从欧盟组移动到中东组用于预览。"
+    fallback_plan: "若不能移动真实配置表分组，只做 /countryInfo/getCountryGroup、/config/group/query、/configCol/groupChange/preview 查询/预览类自动化。"
+    abandon_if_not_ready: false
+
+  - item_id: "D007"
+    feature_ids: ["F014"]
+    data_name: "权限账号和角色矩阵"
+    reason: "完整权限自动化至少需要有权限/无权限/管理员多账号，单个 TEST 账号无法证明权限边界。"
+    suggested_owner: "admin"
+    exact_steps:
+      - "提供一个具备系统管理员或海外配置管理员权限的账号。"
+      - "提供一个仅普通查看权限账号。"
+      - "提供页面权限和按钮权限清单：国家管理、海外货架编辑、海外货架选用、覆盖、分组变更审批。"
+      - "确认职岗角色来源表或后台配置入口。"
+    fallback_plan: "如果准备成本高，阶段 1 放弃完整权限矩阵，只验证 TEST 账号具备自动化所需权限和少数按钮状态接口。"
+    abandon_if_not_ready: true
+
+  - item_id: "D008"
+    feature_ids: ["F013"]
+    data_name: "审批中心可控测试流程"
+    reason: "阀点加签和国家分组变更审批需要真实审批模板、审批人、回调和拒绝/通过动作，属于外部依赖。"
+    suggested_owner: "admin"
+    exact_steps:
+      - "确认测试环境审批模板可用，且不会通知真实生产人员。"
+      - "提供审批人测试账号或审批中心沙箱处理方式。"
+      - "提供审批通过、拒绝、打回的回调模拟方案。"
+    fallback_plan: "阶段 1 暂缓真实审批，仅验证 /configContent/release/preReleaseCheck 和本系统审批前记录。"
+    abandon_if_not_ready: true
+
+agent_can_prepare:
+  - item_id: "A001"
+    feature_ids: ["F001", "F002", "F003", "F009", "F012"]
+    data_name: "稳定 fixture 自动发现"
+    method: "database"
+    details: "已通过只读 SQL 发现可复用海外配置表、货架、SKU、国家、分组、提交关系和通知数据；后续可将这些候选转为 business_flow.yaml 的 stable_fixture。"
+    risk: "low"
+    cleanup_required: false
+
+  - item_id: "A002"
+    feature_ids: ["F004", "F007", "F008"]
+    data_name: "自动登录和会话 Cookie"
+    method: "config"
+    details: "现有框架已包含 Playwright SSO 自动登录，可在每次 pytest 执行前获取测试环境 Cookie，避免人工反复提供 Cookie。"
+    risk: "low"
+    cleanup_required: false
+
+  - item_id: "A003"
+    feature_ids: ["F004", "F007"]
+    data_name: "暂存数据创建和清理"
+    method: "api"
+    details: "在拿到真实 chooseData 样例后，agent 可调用 /configContent/shelfChoose/save 创建暂存，再调用读取/预览接口验证，最后删除或覆盖本轮暂存记录。"
+    risk: "medium"
+    cleanup_required: true
+
+  - item_id: "A004"
+    feature_ids: ["F008", "F010"]
+    data_name: "专用测试配置表的提交后 DB 断言"
+    method: "database"
+    details: "提交选用后，agent 可查询 config_row_sku_rel、product_shelf_sku_config_rel_record、config_content 校验持久化一致性；默认只读断言，清理动作需在业务链路 review 后确认。"
+    risk: "medium"
+    cleanup_required: true
+
+  - item_id: "A005"
+    feature_ids: ["F014"]
+    data_name: "TEST 账号组织架构低风险准备"
+    method: "database"
+    details: "如果确认 EVI 组织架构表和字段，agent 可调整 TEST 账号部门来满足项目负责人/部门归属类前置条件；角色/按钮权限不默认 DB 写入。"
+    risk: "medium"
+    cleanup_required: true
+
+  - item_id: "A006"
+    feature_ids: ["F001", "F002", "F007", "F009", "F010", "F012"]
+    data_name: "YAML 业务链路草案"
+    method: "config"
+    details: "用户 review 本轮 feature_review_list 后，agent 可先为 A 级和低风险 B 级功能生成 business_flow.yaml，不直接生成测试代码。"
+    risk: "low"
+    cleanup_required: false
+
+deferred_due_to_data_cost:
+  - feature_id: "F013"
+    feature_name: "阀点审批加签和发布前二次确认"
+    reason: "真实加签、联签拒绝、审批通过依赖审批中心和人工审批动作；维护成本高且不适合作为第一批 API 自动化。"
+    revisit_condition: "审批中心提供沙箱回调或可由接口稳定模拟审批通过/拒绝后再恢复。"
+
+  - feature_id: "F014"
+    feature_name: "完整权限矩阵自动化"
+    reason: "需要多账号、多角色、职岗、页面按钮权限组合；当前仅 TEST 账号无法覆盖权限边界。"
+    revisit_condition: "提供至少三个稳定账号和权限配置清单，或确认可通过 DB/API 安全切换角色。"
+
+  - feature_id: "F011"
+    feature_name: "通知真实产生与飞书送达验证"
+    reason: "通知产生依赖国家审批/货架发布，飞书送达属于外部系统；阶段 1 只保留本系统通知记录和覆盖接口验证。"
+    revisit_condition: "测试环境存在稳定 UNHANDLED 通知数据，或能通过内部接口创建通知 fixture。"
+
+review_questions:
+  - question_id: "Q001"
+    target: "tester"
+    question: "是否可以提供一个专用海外配置表用于自动化反复暂存、提交、取消和修改少量配置值？"
+    affects_feature_ids: ["F004", "F007", "F008", "F010"]
+  - question_id: "Q002"
+    target: "developer"
+    question: "YApi 是否能补齐 /configContent/shelfChoose/save 和 /productshelf/choose/submitChooseV2 的真实 payload 示例？"
+    affects_feature_ids: ["F004", "F006", "F008"]
+  - question_id: "Q003"
+    target: "tester"
+    question: "第一批是否按推荐顺序只做 F001/F002/F007/F009，先避开写库和外部审批？"
+    affects_feature_ids: ["F001", "F002", "F007", "F009"]

@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+states/*.json
+configs/users.yaml
+reports/*
+!reports/.gitkeep
+!states/.gitkeep

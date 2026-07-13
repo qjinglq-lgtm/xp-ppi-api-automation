@@ -1,0 +1,44 @@
+batch_id: "feature_review_YYYYMMDD"
+source_documents:
+  product_requirement: ""
+  design_document: ""
+  test_cases: ""
+  code_base: "xp-ppi-boot/src/main/java"
+  database: "xp_ppi"
+
+summary:
+  total_features: 0
+  priority_a_count: 0
+  priority_b_count: 0
+  deferred_count: 0
+  recommendation: ""
+
+features:
+  - feature_id: "F001"
+    feature_name: ""
+    requirement_refs: []
+    test_case_refs: []
+    module: ""
+    automation_grade: "A" # A | B | C
+    priority: "P0" # P0 | P1 | P2
+    reason: ""
+    api_candidates:
+      - name: ""
+        method: ""
+        path: ""
+        controller: ""
+        request_dto: ""
+        response_vo: ""
+    db_tables:
+      - table: ""
+        assertion_usage: ""
+    suggested_assertions:
+      simple: []
+      business: []
+      database: []
+    data_strategy:
+      preferred: "api_create" # api_create | stable_fixture | db_prepare | manual_prepare | defer
+      can_agent_prepare: []
+      need_human_prepare: []
+    blockers: []
+    recommended_next_step: "review" # review | generate_flow | defer

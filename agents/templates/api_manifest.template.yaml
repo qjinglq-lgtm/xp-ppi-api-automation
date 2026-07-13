@@ -1,0 +1,34 @@
+generated_from: "source_code"
+module: ""
+
+apis:
+  - api_id: ""
+    name: ""
+    method: ""
+    path: ""
+    controller_file: ""
+    controller_method: ""
+    request:
+      body_type: ""
+      query_params: []
+      path_variables: []
+      fields:
+        - name: ""
+          type: ""
+          required: false
+          validation: []
+    response:
+      type: ""
+      fields: []
+    service_rules:
+      validations: []
+      state_transitions: []
+      side_effects: []
+      exceptions: []
+    database:
+      tables: []
+      write_operations: []
+      read_operations: []
+    auth:
+      login_required: true
+      permission_notes: []

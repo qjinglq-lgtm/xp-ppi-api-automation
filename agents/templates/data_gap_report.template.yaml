@@ -1,0 +1,26 @@
+batch_id: "data_gap_YYYYMMDD"
+
+manual_preparation_required:
+  - item_id: "D001"
+    feature_ids: []
+    data_name: ""
+    reason: ""
+    suggested_owner: "tester" # tester | developer | admin | unknown
+    exact_steps: []
+    fallback_plan: ""
+    abandon_if_not_ready: false
+
+agent_can_prepare:
+  - item_id: "A001"
+    feature_ids: []
+    data_name: ""
+    method: "api" # api | database | config
+    details: ""
+    risk: "low" # low | medium | high
+    cleanup_required: true
+
+deferred_due_to_data_cost:
+  - feature_id: ""
+    feature_name: ""
+    reason: ""
+    revisit_condition: ""

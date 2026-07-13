@@ -1,0 +1,64 @@
+name: test
+base_url: "http://venus.test.xiaopeng.local/ppi-api"
+timeout: 10
+verify_ssl: false
+
+auth:
+  mode: "cookie_session"
+  login_path: "/api/auth/login"
+  method: "POST"
+  content_type: "json"
+  token_field: "data.token"
+  success_code_field: "code"
+  success_code_value: 0
+  username_field: "username"
+  password_field: "password"
+  playwright:
+    login_url: "http://venus.test.xiaopeng.local/ppi/carModel"
+    state_file: "states/test_state.json"
+    headless: false
+    slow_mo: 300
+    timeout_ms: 30000
+    login_tab_text: "账号登录"
+    username_label: "邮箱/用户名/任意门LDAP账号"
+    password_label: "密码"
+    submit_button_text: "登录"
+    verify_code: "11"
+    verify_code_input_index: 2
+    wait_for_url_contains: "/ppi/carModel"
+    success_selector: ""
+
+headers:
+  Content-Type: "application/json"
+
+report:
+  title: "API Automation Report - TEST"
+
+demo:
+  profile_path: "/configForm/markList"
+
+fixtures:
+  product_shelf_statistics:
+    # Stable submitted overseas config fixture discovered from test DB.
+    # Project: P00001594, point=预研, version=0.1.
+    # Sibling config codes: CON0006044(STANDARD), CON0006046(SOFTWARE_DIFF), CON0006045(HARDWARE_DIFF).
+    config_content_id: "019ef33af07b9ef3009d8afd7329004c"
+    project_number: "P00001594"
+    point: "预研"
+    main_version: 0
+    sub_version: 1
+
+write_tests:
+  enabled: false
+
+database:
+  enabled: true
+  type: "mysql"
+  host: "${PPI_DB_HOST:pc-bp1o444934f546768po.rwlb.rds.aliyuncs.com}"
+  port: 3306
+  database: "${PPI_DB_NAME:xp_ppi}"
+  username: "${PPI_DB_USER:xp_ppi}"
+  password: "${PPI_DB_PASSWORD:}"
+  charset: "utf8mb4"
+  autocommit: true
+  allow_write_queries: false

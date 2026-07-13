@@ -1,0 +1,3 @@
+- case_id: login_default_user
+  role: default
+  expected_token_not_empty: true

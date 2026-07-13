@@ -1,0 +1,7 @@
+default:
+  username: "demo_user"
+  password: "demo_password"
+
+admin:
+  username: "admin_user"
+  password: "admin_password"

@@ -1,0 +1,49 @@
+flow_id: ""
+feature_id: ""
+title: ""
+automation_grade: "A"
+owner_review_status: "pending" # pending | approved | rejected
+
+preconditions:
+  - id: "P001"
+    description: ""
+    source: "fixture" # fixture | api | database | manual
+    variable_name: ""
+
+data_setup:
+  - name: ""
+    method: "api" # api | database | stable_fixture | manual
+    action: ""
+    save_as: ""
+    cleanup: ""
+
+steps:
+  - step_id: "S001"
+    name: ""
+    api: ""
+    method: ""
+    path: ""
+    request:
+      json: {}
+      params: {}
+      path_variables: {}
+    save:
+      - variable: ""
+        source: "response"
+        path: ""
+    assertions:
+      simple:
+        - type: "status_code"
+          expected: 200
+      business: []
+      database: []
+
+cleanup:
+  - name: ""
+    method: "api"
+    action: ""
+
+notes:
+  assumptions: []
+  external_dependencies_ignored: []
+  open_questions: []
