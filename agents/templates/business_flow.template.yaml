@@ -1,14 +1,24 @@
 flow_id: ""
 feature_id: ""
 title: ""
+business_scenario: ""
 automation_grade: "A"
 owner_review_status: "pending" # pending | approved | rejected
+expectation_contract:
+  expected_result_summary: ""
+  assertion_boundary: ""
+  sources:
+    - type: "test_case" # test_case | requirement | design | human_review
+      ref: ""
+      expected_behavior: ""
+  code_cannot_override_expectation: true
 
 preconditions:
   - id: "P001"
     description: ""
     source: "fixture" # fixture | api | database | manual
     variable_name: ""
+    expected_source: "" # test_case | requirement | design | human_review
 
 data_setup:
   - name: ""
@@ -17,16 +27,42 @@ data_setup:
     save_as: ""
     cleanup: ""
 
+interface_trace:
+  page_route: ""
+  page_component: ""
+  trigger: ""
+  user_action: ""
+  frontend_api_wrapper: ""
+  backend_controller: ""
+  backend_service: ""
+  confidence: "unconfirmed" # confirmed_by_frontend_and_backend | confirmed_by_har | backend_only | frontend_only | unconfirmed
+  evidence:
+    frontend:
+      - file: ""
+        line: 0
+        note: ""
+    backend:
+      - file: ""
+        line: 0
+        note: ""
+  conflicts: []
+
 steps:
   - step_id: "S001"
     name: ""
     api: ""
     method: ""
     path: ""
+    usage_type: "current_page_chain" # current_page_chain | backend_only | frontend_only | unconfirmed
+    confidence: "unconfirmed"
     request:
       json: {}
       params: {}
       path_variables: {}
+      param_sources:
+        - field: ""
+          source: "" # url_query | previous_response | fixture | database | constant | human_prepare
+          evidence: ""
     save:
       - variable: ""
         source: "response"
@@ -35,8 +71,19 @@ steps:
       simple:
         - type: "status_code"
           expected: 200
-      business: []
-      database: []
+          expected_source: ""
+      business:
+        - assertion: ""
+          expected_source: ""
+          failure_means: "" # product_defect | interface_defect | data_gap | permission_gap | automation_bug | needs_review
+      database:
+        - assertion: ""
+          query_summary: ""
+          expected_source: ""
+          independent_check_note: ""
+      assertion_source_rules:
+        - "业务预期必须来自测试用例/需求/概设/人工 review。"
+        - "代码实现只能作为定位字段和风险的辅助证据。"
 
 cleanup:
   - name: ""
@@ -47,3 +94,20 @@ notes:
   assumptions: []
   external_dependencies_ignored: []
   open_questions: []
+  not_covered_interfaces:
+    - path: ""
+      reason: "backend_only_or_unused_by_current_page"
+
+report_contract:
+  case_display_name: ""
+  must_show:
+    business_scenario: ""
+    page_entry: ""
+    trigger: ""
+    api_chain: []
+    test_data: []
+    expected_result: ""
+    expected_source: ""
+    actual_result_fields: []
+    database_check: ""
+    conclusion_rule: ""
