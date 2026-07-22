@@ -4,9 +4,11 @@ manual_preparation_required:
   - item_id: "D001"
     feature_ids: []
     data_name: ""
+    business_reason: ""
     reason: ""
     suggested_owner: "tester" # tester | developer | admin | unknown
     exact_steps: []
+    acceptance_check: "" # 准备完成后 agent 如何确认可用
     fallback_plan: ""
     abandon_if_not_ready: false
 
@@ -16,11 +18,15 @@ agent_can_prepare:
     data_name: ""
     method: "api" # api | database | config
     details: ""
+    target_system_or_table: ""
+    verification_method: ""
     risk: "low" # low | medium | high
     cleanup_required: true
+    permission_or_auth_needed: ""
 
 deferred_due_to_data_cost:
   - feature_id: ""
     feature_name: ""
     reason: ""
+    manual_cost_description: ""
     revisit_condition: ""

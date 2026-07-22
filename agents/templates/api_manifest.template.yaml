@@ -1,13 +1,37 @@
 generated_from: "source_code"
 module: ""
+discovery_rule:
+  frontend_backend_joint_trace_required: true
+  code_cannot_define_expected_result: true
 
 apis:
   - api_id: ""
     name: ""
     method: ""
     path: ""
+    usage_type: "current_page_chain" # current_page_chain | backend_only | frontend_only | unconfirmed
+    confidence: "unconfirmed" # confirmed_by_frontend_and_backend | confirmed_by_har | backend_only | frontend_only | unconfirmed
+    automation_scope: "page_business_flow" # page_business_flow | backend_special_check | risk_record_only
+    page_context:
+      route: ""
+      component: ""
+      trigger: ""
+      user_action: ""
+      frontend_api_wrapper: ""
+      request_param_sources:
+        - field: ""
+          source: "" # url_query | previous_response | component_state | user_input | constant | fixture | database
+          evidence: ""
+      frontend_call_sites:
+        - file: ""
+          line: 0
+          evidence: ""
     controller_file: ""
     controller_method: ""
+    backend_call_sites:
+      - file: ""
+        line: 0
+        evidence: ""
     request:
       body_type: ""
       query_params: []
@@ -25,10 +49,32 @@ apis:
       state_transitions: []
       side_effects: []
       exceptions: []
+      # service_rules 只作为理解实现和定位风险的辅助信息，不能直接作为测试预期。
+      cannot_be_used_as_expectation_without:
+        - "test_case"
+        - "requirement"
+        - "design"
+        - "human_review"
+    expectation_policy:
+      allowed_sources:
+        - "test_case"
+        - "requirement"
+        - "design"
+        - "human_review"
+      forbidden_sources:
+        - "controller_code"
+        - "service_code"
+        - "mapper_sql"
+        - "current_response_only"
     database:
       tables: []
       write_operations: []
       read_operations: []
+      independent_assertion_notes: []
     auth:
       login_required: true
       permission_notes: []
+    conflicts:
+      - type: "" # frontend_backend_mismatch | code_requirement_mismatch | interface_unused
+        description: ""
+        automation_decision: ""
