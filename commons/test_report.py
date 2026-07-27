@@ -37,9 +37,10 @@ class ReportSummary:
     @property
     def pass_rate(self) -> float:
         """通过率按“已执行用例”计算，跳过用例不计入分母。"""
-        if self.executed == 0:
+        denominator = self.passed + self.failed + self.errors
+        if denominator == 0:
             return 0.0
-        return self.passed / self.executed * 100
+        return self.passed / denominator * 100
 
 
 def start_report_case() -> None:
@@ -93,7 +94,10 @@ def build_report_summary(config: Any, terminalreporter: Any) -> ReportSummary:
     failed_reports = stats.get("failed", [])
     error_reports = stats.get("error", [])
     skipped_reports = stats.get("skipped", [])
-    failed = len([report for report in failed_reports if getattr(report, "when", "") == "call"])
+    xfailed_reports = stats.get("xfailed", [])
+    # 原则：自动化测试没有“预期失败”的业务状态。
+    # 如果未来有人误用了 pytest.xfail，中文报告仍按失败统计，避免把产品缺陷包装成通过。
+    failed = len([report for report in failed_reports if getattr(report, "when", "") == "call"]) + len(xfailed_reports)
     errors = len(error_reports) + len([report for report in failed_reports if getattr(report, "when", "") != "call"])
     skipped = len(skipped_reports)
 
@@ -223,7 +227,7 @@ def _collect_case_reports(stats: dict[str, list[Any]]) -> list[Any]:
     """
     collected: list[Any] = []
     seen: set[str] = set()
-    for key in ("passed", "failed", "error", "skipped"):
+    for key in ("passed", "failed", "error", "skipped", "xfailed"):
         for report in stats.get(key, []):
             if getattr(report, "when", "call") not in {"call", "setup"}:
                 continue
@@ -252,6 +256,8 @@ def _report_to_case(report: Any) -> dict[str, Any]:
 
 
 def _status_text(report: Any) -> str:
+    if hasattr(report, "wasxfail"):
+        return "失败"
     if report.passed:
         return "通过"
     if report.skipped:

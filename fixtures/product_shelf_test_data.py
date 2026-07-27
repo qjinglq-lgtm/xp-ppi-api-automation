@@ -15,6 +15,18 @@ STANDARD_TAB = "STANDARD"
 STANDARD_CONFIG_TYPE = 1
 STANDARD_APPLY_SCOPE = "COMMON"
 
+TAB_CONFIG_TYPES = {
+    "STANDARD": 1,
+    "HARDWARE_DIFF": 3,
+    "SOFTWARE_DIFF": 2,
+}
+
+TAB_APPLY_SCOPES = {
+    "STANDARD": "COMMON",
+    "HARDWARE_DIFF": "HARDWARE_DIFF",
+    "SOFTWARE_DIFF": "SOFTWARE_DIFF",
+}
+
 
 class ProductShelfTestDataHelper:
     """产品货架场景的数据库测试数据助手。
@@ -367,6 +379,178 @@ class ProductShelfTestDataHelper:
             """,
             params,
         )
+
+    def get_sibling_tab_contents(self, base_config_content_id: str) -> dict[str, dict[str, Any]]:
+        """解析同一车型项目版本下的三页签配置表。
+
+        第一批只读用例都会从一个稳定的 STANDARD 配置表 ID 出发，
+        再按 project_number + main_version + sub_version 找到兄弟页签。
+        这样测试入参不会散落多个硬编码 ID，也能保持和后端解析逻辑一致。
+        """
+        base_content = self.db_client.fetch_one(
+            """
+            SELECT project_number, main_version, sub_version
+            FROM config_content
+            WHERE id = %s
+              AND is_deleted = 0
+            """,
+            (base_config_content_id,),
+        )
+        assert base_content is not None, f"Config content not found: {base_config_content_id}"
+
+        result: dict[str, dict[str, Any]] = {}
+        for tab, config_type in TAB_CONFIG_TYPES.items():
+            row = self.db_client.fetch_one(
+                """
+                SELECT id, project_number, main_version, sub_version, config_type, config_content_code, col_list
+                FROM config_content
+                WHERE project_number = %s
+                  AND main_version = %s
+                  AND sub_version = %s
+                  AND config_type = %s
+                  AND is_deleted = 0
+                LIMIT 1
+                """,
+                (
+                    base_content["project_number"],
+                    base_content["main_version"],
+                    base_content["sub_version"],
+                    config_type,
+                ),
+            )
+            assert row is not None, f"Sibling tab content not found: tab={tab}"
+            result[tab] = row
+        return result
+
+    def query_scope_for_shelf_versions(self, shelf_versions: list[tuple[str, str | None]]) -> dict[str, str]:
+        """批量查询货架版本对应的 apply_scope。
+
+        货架列表接口返回的是树形节点，只包含 code/version，不直接告诉我们页签。
+        因此断言时要回表查询产品货架主表，确认返回的货架确实属于当前页签。
+        """
+        if not shelf_versions:
+            return {}
+
+        conditions = []
+        params: list[Any] = []
+        for shelf_code, version in shelf_versions:
+            if version:
+                conditions.append("(code = %s AND version = %s)")
+                params.extend([shelf_code, version])
+            else:
+                conditions.append("(code = %s)")
+                params.append(shelf_code)
+
+        rows = self.db_client.fetch_all(
+            f"""
+            SELECT code, version, COALESCE(NULLIF(apply_scope, ''), 'COMMON') AS apply_scope
+            FROM product_shelf_main_info
+            WHERE is_deleted = 0
+              AND ({' OR '.join(conditions)})
+            """,
+            tuple(params),
+        )
+        return {f"{row['code']}::{row['version']}": row["apply_scope"] for row in rows}
+
+    def find_submitted_relation_sample(
+        self,
+        *,
+        base_config_content_id: str,
+        apply_scope: str | None = None,
+    ) -> dict[str, Any] | None:
+        """查找一个真实已提交的货架选用关系样本。
+
+        这个样本用于货架详情、SKU 对比、符合性分析等只读接口。
+        如果测试库没有合适样本，用例会跳过，而不是构造不可靠的假数据。
+        """
+        base_content = self.db_client.fetch_one(
+            """
+            SELECT project_number, main_version, sub_version
+            FROM config_content
+            WHERE id = %s
+              AND is_deleted = 0
+            """,
+            (base_config_content_id,),
+        )
+        assert base_content is not None, f"Config content not found: {base_config_content_id}"
+
+        scope_filter = ""
+        params: list[Any] = [
+            base_content["project_number"],
+            base_content["main_version"],
+            base_content["sub_version"],
+        ]
+        if apply_scope:
+            scope_filter = "AND COALESCE(NULLIF(s.apply_scope, ''), 'COMMON') = %s"
+            params.append(apply_scope)
+
+        return self.db_client.fetch_one(
+            f"""
+            SELECT
+                r.config_content_id,
+                r.config_col_id,
+                r.product_shelf_code,
+                r.product_shelf_version,
+                r.sku_code,
+                c.project_number,
+                c.config_type,
+                s.name AS shelf_name,
+                COALESCE(NULLIF(s.apply_scope, ''), 'COMMON') AS apply_scope,
+                d.name AS sku_name,
+                d.group_code,
+                d.country_code
+            FROM product_shelf_sku_config_rel_record r
+            JOIN config_content c
+              ON c.id = r.config_content_id
+             AND c.is_deleted = 0
+            JOIN product_shelf_main_info s
+              ON s.code = r.product_shelf_code
+             AND s.version = r.product_shelf_version
+             AND s.is_deleted = 0
+            LEFT JOIN product_shelf_detail_info d
+              ON d.product_shelf_main_info_code = r.product_shelf_code
+             AND d.code = r.sku_code
+             AND d.is_deleted = 0
+            WHERE c.project_number = %s
+              AND c.main_version = %s
+              AND c.sub_version = %s
+              AND r.is_deleted = 0
+              {scope_filter}
+            ORDER BY c.config_type, r.product_shelf_code, r.sku_code
+            LIMIT 1
+            """,
+            tuple(params),
+        )
+
+    def count_active_rel_records(self, config_content_id: str) -> int:
+        """统计某个配置表下已提交且未删除的货架选用关系数量。"""
+        row = self.db_client.fetch_one(
+            """
+            SELECT COUNT(*) AS count
+            FROM product_shelf_sku_config_rel_record
+            WHERE config_content_id = %s
+              AND is_deleted = 0
+            """,
+            (config_content_id,),
+        )
+        return int((row or {}).get("count") or 0)
+
+    def find_analysis_sample(self, base_config_content_id: str) -> dict[str, Any] | None:
+        """查找符合性分析接口可用的样本。
+
+        符合性分析接口需要 shelfCode、SKU code 和 projectNumber。
+        这些字段都从已提交关系里取，能确保接口查询的是数据库真实存在的组合。
+        """
+        sample = self.find_submitted_relation_sample(base_config_content_id=base_config_content_id)
+        if not sample:
+            return None
+        return {
+            "project_number": sample["project_number"],
+            "shelf_code": sample["product_shelf_code"],
+            "version": sample["product_shelf_version"],
+            "sku_code": sample["sku_code"],
+            "config_content_id": sample["config_content_id"],
+        }
 
 
 def _parse_col_list(value: Any) -> list[str]:
